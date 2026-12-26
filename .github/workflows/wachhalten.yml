@@ -1,0 +1,19 @@
+# Fragt die Datenbank 2x pro Woche an, damit Supabase das Gratisprojekt nicht pausiert.
+name: Datenbank wachhalten
+on:
+  schedule:
+    - cron: '23 6 * * 2,5'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          url=$(sed -n "s/.*SUPABASE_URL='\(.*\)'.*/\1/p" config.js); key=$(sed -n "s/.*SUPABASE_KEY='\(.*\)'.*/\1/p" config.js)
+          [ -z "$url" ] && { echo "config.js ist noch leer"; exit 0; }
+          # Datum in der Vergangenheit: wird abgelehnt (400), die Datenbank war aber wach
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/rest/v1/rpc/pizza_order" -H "apikey: $key" -H 'Content-Type: application/json' -d '{"p_batch":"00000000-0000-4000-8000-000000000000","p_event":"2000-01-01","p_pizzas":[]}')
+          echo "HTTP $code"; [ "$code" = 400 ]
