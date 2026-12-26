@@ -1,11 +1,15 @@
 -- Datenbank für „Pizza bei Mike“. Einmal komplett im SQL Editor ausführen.
--- Vorher unter Authentication > Users deinen eigenen Benutzer anlegen:
--- Der älteste Benutzer ist der Admin und sieht als Einziger die Bestellungen.
 -- Mehrfach ausführbar.
+-- Danach den eigenen Benutzer anlegen (Authentication > Users) und als Admin eintragen:
+--   insert into pizza_admins select id from auth.users where email = 'DEINE@MAIL.AT';
+
+create table if not exists pizza_admins (id uuid primary key references auth.users on delete cascade);
+alter table pizza_admins enable row level security;
+revoke all on pizza_admins from anon, authenticated;
 
 create or replace function pizza_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select coalesce(auth.uid() = (select id from auth.users order by created_at, id limit 1), false);
+  select exists (select 1 from public.pizza_admins where id = (select auth.uid()));
 $$;
 revoke all on function pizza_admin() from public, anon;
 grant execute on function pizza_admin() to authenticated;
@@ -27,7 +31,7 @@ create index if not exists pizza_orders_batch on pizza_orders (batch);
 alter table pizza_orders enable row level security;
 drop policy if exists admin_all on pizza_orders;
 create policy admin_all on pizza_orders for all to authenticated using (pizza_admin()) with check (pizza_admin());
-revoke all on pizza_orders from anon;
+revoke all on pizza_orders from anon, authenticated;
 grant select, insert, update, delete on pizza_orders to authenticated;
 
 -- Bestellung speichern. Gleiche Bestellnummer = alte Bestellung wird ersetzt.
@@ -62,6 +66,3 @@ end $$;
 revoke all on function pizza_order(uuid, date, jsonb) from public;
 grant execute on function pizza_order(uuid, date, jsonb) to anon, authenticated;
 notify pgrst, 'reload schema';
-
--- Kontrolle: muss „bereit“ anzeigen
-select case when exists (select 1 from auth.users) then 'Pizza-Datenbank bereit' else 'Fast fertig: Leg noch deinen Benutzer an (Authentication > Users)' end as ergebnis;
