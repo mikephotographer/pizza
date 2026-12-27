@@ -101,7 +101,7 @@ textarea{resize:vertical;min-height:76px}
   <h2 id="wahl">Was darf es sein?</h2>
   <div id="groups" role="radiogroup" aria-labelledby="wahl"></div>
   <h2><label for="note">Sonst noch was?</label></h2>
-  <textarea id="note" maxlength="200" placeholder="Zucker, Hafermilch, entkoffeiniert …"></textarea>
+  <textarea id="note" maxlength="200" placeholder="Zucker, Hafermilch, nicht zu heiß …"></textarea>
   <button id="more" type="button">Noch einen Kaffee dazu</button>
   <div id="done" hidden><h2>Schon auf der Bestellung</h2><ul id="list"></ul></div>
   <p id="hint" hidden>Speichern klappt gerade nicht. Probier es noch einmal oder <a id="wa" href="https://wa.me/" target="_blank" rel="noopener">schick die Bestellung per WhatsApp</a>.</p>
@@ -110,10 +110,10 @@ textarea{resize:vertical;min-height:76px}
 </div>
 </main>
 
-<script src="../zutaten.js?v=2"></script>
+<script src="../zutaten.js?v=3"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script defer src="texturen.js"></script>
-<script defer src="kaffee3d.js"></script>
+<script defer src="texturen.js?v=2"></script>
+<script defer src="kaffee3d.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='kaffee-'+EVENT,name=id=>(COFFEE.find(c=>c[0]===id)||[])[1]||'?';
@@ -131,7 +131,7 @@ $('groups').innerHTML=COFFEE.map(c=>`<button type="button" role="radio" id="k-${
 const used=p=>p.who.trim()&&p.drink||p.drink||p.note.trim();
 const orders=()=>S.done.length&&!used(S.cur)?S.done:[...S.done,S.cur];
 const extra=p=>name(p.drink)+(p.note.trim()?'. '+p.note.trim():'');
-const label=()=>{const c=orders().length;$('send').textContent=c>1?`${c} Kaffees bestellen`:'Kaffee bestellen'};
+const label=()=>{const c=orders().length;$('send').textContent=c>1?`${c} Getränke bestellen`:'Bestellen'};
 const link=()=>{$('wa').href='https://wa.me/?text='+encodeURIComponent('☕ Kaffee-Bestellung\n\n'+orders().map(p=>`*${p.who.trim()||'?'}*: ${extra(p)}`).join('\n'));try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 function draw(){
  for(const b of document.querySelectorAll('[data-k]'))b.setAttribute('aria-checked',b.dataset.k===S.cur.drink);

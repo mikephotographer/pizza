@@ -30,7 +30,7 @@ const glaze=()=>new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.2,c
 function cup(r,h){const b=r*.5,w=.055,inn=[[0,.12],[b*.7,.125],[b*1.12,.2],[r*.78,h*.42],[r*.93-w*.4,h*.74],[r-w,h-.03]],out=[[r-w*.5,h],[r,h-.03],[r*.955,h*.74],[r*.82,h*.40],[b*1.2,.16],[b*1.02,.07],[b,.0],[b*.86,.0],[b*.8,.035],[0,.04]];
  const a=curve(inn,30),pts=[...a,...curve(out,44)],lip=a.length/(pts.length),g=new THREE.Group();
  mesh(lathe(pts,110,t=>t<lip+.03?WHITE:GREEN),glaze(),g);
- const y=h*.56,H=new THREE.CatmullRomCurve3([[r*1.005,h*.82],[r+.14,h*.90],[r+.36*Math.min(1,h*.95),h*.74],[r+.33*Math.min(1,h*.95),h*.5],[r+.05,h*.36],[r*.86,h*.33]].map(p=>new THREE.Vector3(p[0],p[1],0)));
+ const y=h*.56,H=new THREE.CatmullRomCurve3([[r*.965,h*.82],[r+.14,h*.90],[r+.36*Math.min(1,h*.95),h*.74],[r+.33*Math.min(1,h*.95),h*.5],[r+.02,h*.36],[r*.77,h*.33]].map(p=>new THREE.Vector3(p[0],p[1],0)));
  const t=new THREE.TubeGeometry(H,48,.062,14,false),p=t.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)*1.55);t.computeVertexNormals();mesh(t,P('#0f4a30',{roughness:.2,clearcoat:1,clearcoatRoughness:.05}),g);
  return{g,in:a}}
 function saucer(R0){const a=curve([[0,.05],[R0*.3,.05],[R0*.36,.075],[R0*.42,.07],[R0*.7,.11],[R0*.93,.2],[R0,.235],[R0*.995,.205],[R0*.9,.15],[R0*.62,.05],[R0*.45,.0],[0,.0]],90),g=new THREE.Group();mesh(lathe(a,120,(t,p)=>p.x>R0*.9?GREEN:WHITE),glaze(),g);return g}
@@ -50,9 +50,11 @@ const SORT={
  cappuccino:{r:1.28,h:1.12,k:.42,f:.95,a:'espresso',b:'herz',n:1},
  cappuccinodoppio:{r:1.28,h:1.12,k:.58,f:.95,a:'espresso',b:'rosetta',n:2},
  littlecappuccino:{r:.92,h:.92,k:.48,f:.94,a:'espresso',b:'tulpe',n:1},
+ kakao:{r:1.28,h:1.12,k:.62,f:.95,a:'kakao',b:'haube',n:1,c:'#5d2f1a'},
+ babyccino:{r:.76,h:.84,k:.60,f:.94,a:'kakao',b:'gesicht',n:1,c:'#5d2f1a'},
  carajillo:{glass:1,r:.6,h:1.3,k:.74,f:.86,a:'schaum',n:1}
 };
-const surf={};for(const k of['espresso','lungo','herz','rosetta','tulpe','schaum'])surf[k]=tx(k);
+const surf={};for(const k of['espresso','lungo','herz','rosetta','tulpe','schaum','kakao','haube','gesicht'])surf[k]=tx(k);
 const top=(k,foam)=>new THREE.MeshPhysicalMaterial({map:surf[k],roughness:foam?.52:.3,clearcoat:foam?.18:.65,clearcoatRoughness:foam?.4:.14,bumpMap:grain,bumpScale:foam?.0035:.002,transparent:true});
 function dome(b){const g=new THREE.CircleGeometry(1,72);const G=new THREE.RingGeometry(.0001,1,72,14),p=G.attributes.position,uv=G.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=Math.hypot(x,y);uv.setXY(i,x*.5+.5,y*.5+.5);p.setXYZ(i,x,b*(1-r*r)+.022*sm(.93,1,r),-y)}
  G.computeVertexNormals();g.dispose();return G}
@@ -73,7 +75,7 @@ function make(id){const s=SORT[id],o=new THREE.Group(),u={s,id};let prof,base;
   const pts=[];for(let k=0;k<=22;k++){const t=k/22;pts.push(new THREE.Vector3(Math.cos(t*5.2)*(.13+.03*t),.25-t*.42,Math.sin(t*5.2)*.13))}const tg=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),50,.034,8,false),pp=tg.attributes.position;tg.computeVertexNormals();
   const z=mesh(tg,P('#f2c21a',{roughness:.45,clearcoat:.3,bumpMap:grain,bumpScale:.01}),u.g);z.position.set(s.r*.98,s.h+.02,0);u.zest=z;u.g.add(u.deko)}
  // Strahlen
- u.st=[];for(let k=0;k<s.n;k++){const m=mesh(new THREE.CylinderGeometry(.03,.022,1,12,1,true),P('#3b1a0a',{roughness:.15,clearcoat:1,clearcoatRoughness:.05}),o,true);m.visible=false;m.userData.x=s.n>1?(k?.11:-.11):0;u.st.push(m)}
+ u.st=[];for(let k=0;k<s.n;k++){const m=mesh(new THREE.CylinderGeometry(.03,.022,1,12,1,true),P(s.c||'#3b1a0a',{roughness:.15,clearcoat:1,clearcoatRoughness:.05}),o,true);m.visible=false;m.userData.x=s.n>1?(k?.11:-.11):0;u.st.push(m)}
  if(s.b){u.milk=mesh(new THREE.CylinderGeometry(.075,.05,1,16,1,true),P('#fffaf0',{roughness:.25,clearcoat:.8}),o,true);u.milk.visible=false}
  o.userData=u;level(u,.0);return o}
 function level(u,f){// f = Fuellhoehe 0..1 relativ zur Tassenhoehe

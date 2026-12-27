@@ -18,5 +18,7 @@ const COFFEE=[
  ['cappuccino','Cappuccino','Espresso mit Milchschaum'],
  ['cappuccinodoppio','Cappuccino mit Double Espresso-Shot','Wie der Cappuccino, nur kräftiger'],
  ['littlecappuccino','Little Cappuccino','Die kleine Tasse'],
- ['carajillo','Carajillo','Espresso mit Schuss, enthält Alkohol']
+ ['carajillo','Carajillo','Espresso mit Schuss, enthält Alkohol'],
+ ['kakao','Kakao','Heiße Schokolade in normaler Größe'],
+ ['babyccino','Babyccino','Der kleine Kakao']
 ];
