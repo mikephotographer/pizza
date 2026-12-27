@@ -80,6 +80,7 @@ textarea{resize:vertical;min-height:76px}
 #sum{list-style:none;margin:14px 0;padding:0}
 #sum li{padding:10px 0;border-bottom:1px solid var(--line)}
 #sum b,#sum span{display:block}#sum span{color:var(--soft)}
+.cafe{display:block;margin-top:16px;padding:13px;border-radius:14px;background:#3b1c10;color:#fff;font-weight:600;text-align:center;text-decoration:none}
 #change{width:100%;min-height:50px;margin-top:20px;border:2px solid var(--red);border-radius:14px;background:#fff;color:var(--red);font-weight:600}
 #bar{position:sticky;bottom:0;z-index:3;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 #send:disabled{opacity:.6}
@@ -93,7 +94,7 @@ textarea{resize:vertical;min-height:76px}
 }
 </style>
 <div id="side">
-<div id="thanks" hidden tabindex="-1"><h2>Danke, ist notiert!</h2><ul id="sum"></ul><p>Mike sieht deine Bestellung schon. Bis bald beim Pizzaessen.</p><button id="change" type="button">Bestellung ändern</button></div>
+<div id="thanks" hidden tabindex="-1"><h2>Danke, ist notiert!</h2><ul id="sum"></ul><p>Mike sieht deine Bestellung schon. Bis bald beim Pizzaessen.</p><a class="cafe" href="kaffee/">Kaffee danach aussuchen</a><button id="change" type="button">Bestellung ändern</button></div>
 <div id="panel">
   <label for="who">Für wen ist die Pizza?<input id="who" autocomplete="off" maxlength="40" placeholder="Dein Name"></label>
   <div id="groups"></div>
@@ -101,13 +102,14 @@ textarea{resize:vertical;min-height:76px}
   <textarea id="note" maxlength="200" placeholder="Allergie, ohne Käse, extra knusprig …"></textarea>
   <button id="more" type="button">Noch eine Pizza dazu</button>
   <div id="done" hidden><h2>Schon auf der Bestellung</h2><ul id="list"></ul></div>
+  <a class="cafe" href="kaffee/">Schon gegessen? Hier geht es zum Kaffee</a>
   <p id="hint" hidden>Speichern klappt gerade nicht. Probier es noch einmal oder <a id="wa" href="https://wa.me/" target="_blank" rel="noopener">schick die Bestellung per WhatsApp</a>.</p>
 </div>
 <div id="bar"><p id="msg" role="status"></p><button id="send" type="button">Bestellung abschicken</button></div>
 </div>
 </main>
 
-<script src="zutaten.js"></script>
+<script src="zutaten.js?v=2"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script defer src="textures.js"></script>
 <script defer src="pizza3d.js"></script>

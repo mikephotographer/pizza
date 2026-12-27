@@ -9,3 +9,14 @@ const GROUPS=[
  ['Obendrauf',[['basilikum','Basilikumblätter','#2c7a33',8],['oregano','Oregano','#6d7d35',90],['chili','Chiligewürz','#d2300f',70],['pinien','Pinienkerne','#ecd09a',28]]],
  ['Für den Rand',[['rand','Knoblauch-Olivenöl','#dfb52c',46]]]
 ];
+
+// Kaffee danach: [id, Name, Beschreibung]
+const COFFEE=[
+ ['espresso','Espresso','Kurz und kräftig'],
+ ['doppio','Espresso Doppio','Zwei Shots in einer Tasse'],
+ ['verlaengerter','Verlängerter','Espresso mit mehr Wasser'],
+ ['cappuccino','Cappuccino','Espresso mit Milchschaum'],
+ ['cappuccinodoppio','Cappuccino mit Double Espresso-Shot','Wie der Cappuccino, nur kräftiger'],
+ ['littlecappuccino','Little Cappuccino','Die kleine Tasse'],
+ ['carajillo','Carajillo','Espresso mit Schuss, enthält Alkohol']
+];

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pizza-Übersicht</title>
+<title>Bestellungen</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍕</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Molle:ital@1&family=Instrument+Sans:wght@400;500;600;700&display=swap">
@@ -20,6 +20,7 @@ button.go{width:100%;background:var(--leaf);border-color:var(--leaf);color:#fff}
 input[type=email],input[type=password]{display:block;width:100%;margin:6px 0 14px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-size:16px}
 label{font-weight:600}:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 form{margin-top:28px}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}#tabs button[aria-current=true]{background:var(--red);color:#fff}
 #stat{margin-top:14px;color:var(--soft);font-size:15px}
 #sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 20px;margin:0;padding:0;list-style:none}
 #sum li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}#sum b{font-size:22px;min-width:1.4em;color:var(--red)}
@@ -36,8 +37,9 @@ form{margin-top:28px}
 </style>
 </head>
 <body>
-<header><h1>Pizza-Übersicht</h1><p id="day"></p></header>
+<header><h1>Bestellungen</h1><p id="day"></p></header>
 <main>
+<nav id="tabs" hidden><button type="button" data-t="pizza">Pizza</button><button type="button" data-t="kaffee">Kaffee</button></nav>
 <p id="stat" role="status">Lädt …</p>
 <form id="login" hidden>
   <label>Mail<input id="mail" type="email" autocomplete="email" required></label>
@@ -45,12 +47,12 @@ form{margin-top:28px}
   <button class="go" id="next">Anmelden</button>
 </form>
 <div id="app" hidden>
-  <h2>Offene Pizzen brauchen</h2><ul id="sum"></ul>
+  <h2 id="need"></h2><ul id="sum"></ul>
   <h2>Bestellungen</h2><ul id="list"></ul>
   <button id="out" type="button">Abmelden</button>
 </div>
 </main>
-<script src="../zutaten.js"></script>
+<script src="../zutaten.js?v=2"></script>
 <script type="module">
 import {SUPABASE_URL,SUPABASE_KEY} from '../config.js';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -58,24 +60,31 @@ if(!SUPABASE_URL)document.getElementById('stat').textContent='Die Pizza-Datenban
 const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'pizza.auth'}});
 const $=i=>document.getElementById(i),T=GROUPS.flatMap(g=>g[1]),names=t=>T.filter(x=>t.includes(x[0])).map(x=>x[1]).join(', ')||'nur die Basis';
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
-$('day').textContent=EVENT_TEXT;let rows=[],on=false,busy=false;
+$('day').textContent=EVENT_TEXT;let on=false,again=false,busy=false,tab=location.hash==='#kaffee'?'kaffee':'pizza';
+const KIND={
+ pizza:{table:'pizza_orders',one:'Pizza',many:'Pizzen',need:'Offene Pizzen brauchen',do:'Fertig gebacken',text:r=>names(r.tops),sum:o=>[['Pizzaböden',o.length],...T.map(t=>[t[1],o.filter(r=>r.tops.includes(t[0])).length])]},
+ kaffee:{table:'kaffee_orders',one:'Kaffee',many:'Kaffees',need:'Noch zu machen',do:'Serviert',text:r=>(COFFEE.find(c=>c[0]===r.drink)||[,r.drink])[1],sum:o=>COFFEE.map(c=>[c[1],o.filter(r=>r.drink===c[0]).length])}};
+const data={pizza:[],kaffee:[]};
 const say=t=>$('stat').textContent=t;
-function draw(){const open=rows.filter(r=>!r.done);
- say(rows.length?`${rows.length} ${rows.length===1?'Pizza':'Pizzen'} bestellt, ${open.length} noch offen. Wird alle 10 Sekunden aktualisiert.`:'Noch keine Bestellungen. Neue erscheinen hier von selbst.');
- $('sum').replaceChildren(...[['Pizzaböden',open.length],...T.map(t=>[t[1],open.filter(r=>r.tops.includes(t[0])).length])].filter(x=>x[1]).map(([n,c])=>{const li=el('li');li.append(el('b','',c),el('span','',n));return li}));
- $('list').replaceChildren(...[...open,...rows.filter(r=>r.done)].map(r=>{const li=el('li',r.done?'done':''),d=el('div'),a=el('button','do',r.done?'Fertig, doch noch offen?':'Fertig gebacken'),x=el('button','del','Löschen');
-  a.onclick=()=>act(sb.from('pizza_orders').update({done:!r.done}).eq('id',r.id));
-  x.onclick=()=>{if(x.dataset.sure)act(sb.from('pizza_orders').delete().eq('id',r.id));else{x.dataset.sure=1;x.textContent='Wirklich löschen?'}};
-  li.append(el('h3','',r.who),el('p','tops',names(r.tops)));if(r.note)li.append(el('p','note',r.note));d.append(a,x);li.append(d);return li}))}
+function draw(){const K=KIND[tab],rows=data[tab],open=rows.filter(r=>!r.done);
+ for(const b of document.querySelectorAll('#tabs button')){const n=data[b.dataset.t].filter(r=>!r.done).length;b.setAttribute('aria-current',b.dataset.t===tab);b.textContent=(b.dataset.t==='pizza'?'Pizza':'Kaffee')+(n?` (${n})`:'')}
+ $('need').textContent=K.need;$('need').hidden=$('sum').hidden=!open.length;
+ say(rows.length?`${rows.length} ${rows.length===1?K.one:K.many} bestellt, ${open.length} noch offen. Wird alle 10 Sekunden aktualisiert.`:'Noch keine Bestellungen. Neue erscheinen hier von selbst.');
+ $('sum').replaceChildren(...K.sum(open).filter(x=>x[1]).map(([n,c])=>{const li=el('li');li.append(el('b','',c),el('span','',n));return li}));
+ $('list').replaceChildren(...[...open,...rows.filter(r=>r.done)].map(r=>{const li=el('li',r.done?'done':''),d=el('div'),a=el('button','do',r.done?'Fertig, doch noch offen?':K.do),x=el('button','del','Löschen');
+  a.onclick=()=>act(sb.from(K.table).update({done:!r.done}).eq('id',r.id));
+  x.onclick=()=>{if(x.dataset.sure)act(sb.from(K.table).delete().eq('id',r.id));else{x.dataset.sure=1;x.textContent='Wirklich löschen?'}};
+  li.append(el('h3','',r.who),el('p','tops',K.text(r)));if(r.note)li.append(el('p','note',r.note));d.append(a,x);li.append(d);return li}))}
 async function act(q){const{error}=await q;if(error)return say('Das hat nicht geklappt. Prüf die Internetverbindung.');await load(true)}
-async function load(force){if(busy)return;if(!force&&document.querySelector('[data-sure]'))return;busy=true;
- try{const{data,error}=await sb.from('pizza_orders').select('*').eq('event',EVENT).order('created_at').order('pos');
-  if(error)say(/pizza_orders|schema cache/.test(error.message)?'Die Pizza-Datenbank ist noch nicht eingerichtet.':'Laden hat nicht geklappt. Neuer Versuch in 10 Sekunden.');else{rows=data;draw()}}
- finally{busy=false}}
-async function go(){const{data}=await sb.auth.getSession();if(!data.session){on=false;$('app').hidden=true;$('login').hidden=false;return say('Melde dich einmal an, dann siehst du alle Bestellungen.')}
+async function load(force){if(busy){again=again||force;return}if(!force&&document.querySelector('[data-sure]'))return;busy=true;
+ try{const R=await Promise.all(['pizza','kaffee'].map(t=>sb.from(KIND[t].table).select('*').eq('event',EVENT).order('created_at').order('pos')));
+  if(R.some(r=>r.error))say('Laden hat nicht geklappt. Neuer Versuch in 10 Sekunden.');else{data.pizza=R[0].data;data.kaffee=R[1].data;draw()}}
+ finally{busy=false;if(again){again=false;load(true)}}}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;history.replaceState(null,'','#'+tab);draw()}};
+async function go(){const{data}=await sb.auth.getSession();if(!data.session){on=false;$('app').hidden=$('tabs').hidden=true;$('login').hidden=false;return say('Melde dich einmal an, dann siehst du alle Bestellungen.')}
  const{data:ok,error}=await sb.rpc('pizza_admin');if(error)return say('Keine Verbindung zur Datenbank. Lade die Seite neu.');
  $('login').hidden=!!ok;if(!ok){await sb.auth.signOut();return say('Dieser Benutzer darf die Bestellungen nicht sehen.')}
- $('app').hidden=false;on=true;load(true)}
+ $('app').hidden=$('tabs').hidden=false;on=true;load(true)}
 $('login').onsubmit=async e=>{e.preventDefault();const b=$('next');b.disabled=true;say('Anmelden …');
  const{error}=await sb.auth.signInWithPassword({email:$('mail').value.trim(),password:$('pw').value});$('pw').value='';
  if(error)say('Anmelden hat nicht geklappt. Prüf Mail und Passwort.');else await go();b.disabled=false};
